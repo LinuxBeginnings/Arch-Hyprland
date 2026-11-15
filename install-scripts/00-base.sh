@@ -12,6 +12,7 @@ base=(
   base-devel
   archlinux-keyring
   findutils
+  lnav
   rsync
   socat   # Needed for Tak0 script
   ddcutil # needed for external brightness script
