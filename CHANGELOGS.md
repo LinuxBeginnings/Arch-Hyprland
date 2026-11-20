@@ -3,11 +3,16 @@
 ## Nov 2026
 
 - Added:
-<<<<<<< HEAD
   - `install.sh --dry-run`
     - Prints the options it would use and the scripts it would run
     - Installs, removes and writes nothing, not even a log file
   - `install.sh --preset <file>` is documented in the README
+
+  - `qalculate-gtk` is part of the final check
+    - Required by `rofi-calc` (default keybind `SUPER ALT C`)
+  - Core keybind/script dependencies are part of the final check
+    - `bc`, `brightnessctl`, `curl`, `grim`, `slurp`, `swappy`, `jq`, `pamixer`, `pavucontrol`, `playerctl`, `network-manager-applet`, `hyprpolkitagent`, `hyprsunset`
+  - `hyprsunset` and `hyprland-guiutils` are offered in the uninstall menu
 
 - Changed:
   - Color definitions moved to `install-scripts/colours.sh`
@@ -48,6 +53,7 @@
   - `02-Final-Check.sh`
     - Undefined `${REST}` used for the reset color
     - `rofi-wayland` replaced with `rofi`
+    - Exits with status 1 when essential packages are missing, so `update-deps.sh` surfaces it
   - `uninstall.sh` package list uses `rofi`
   - `pipewire.sh`
     - Force reinstall loop used the old `$PIPEWIRE` list instead of `$PIPEWIRE2`
@@ -65,19 +71,6 @@
   - `dotfiles-main.sh`, `gtk_themes.sh`, `paru.sh`, `yay.sh` now check `cd` before using the new directory
   - `quickshell.sh` and `ags.sh` removed unused preset code calling an undefined function
   - `README.md` rofi troubleshooting note now matches what the installer installs
-=======
-  - `qalculate-gtk` added to final check script
-    - Required by `rofi-calc` (default keybind `SUPER ALT C`)
-  - Core keybind/script dependencies added to final check
-    - `bc`, `brightnessctl`, `curl`, `grim`, `slurp`, `swappy`, `jq`, `pamixer`, `pavucontrol`, `playerctl`, `network-manager-applet`, `hyprpolkitagent`, `hyprsunset`
-  - `hyprsunset` and `hyprland-guiutils` added to the uninstall menu
-- Fixed:
-  - Final check tests `rofi` instead of the removed `rofi-wayland` package
-    - The old entry reported a missing package on every install
-  - `uninstall.sh` removes `rofi` (was still listing `rofi-wayland`)
-  - Final check exits with status 1 when essential packages are missing
-    - `update-deps.sh` summary now reflects the failure
->>>>>>> d670bd4 (Added qalculate-gtk to replace rofi calc)
 
 ## Oct 2026
 
