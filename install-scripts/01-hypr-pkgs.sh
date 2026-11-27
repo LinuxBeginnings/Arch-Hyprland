@@ -14,7 +14,6 @@
 
 # add packages wanted here
 Extra=(
-  hyprmod
 )
 
 hypr_package=(
@@ -59,7 +58,7 @@ hypr_package=(
   awww
   unzip # needed later
   util-linux
-  uwsm # In case someone selects USWM login
+  uwsm       # In case someone selects USWM login
   waybar-git # AUR; the repo waybar is removed below as a conflict
   wget
   wl-clipboard
