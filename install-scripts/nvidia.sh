@@ -9,7 +9,9 @@
 # Nvidia Stuffs #
 
 nvidia_pkg=(
-  nvidia-dkms
+  # The proprietary nvidia-dkms no longer exists in the repositories or the AUR;
+  # the open kernel module replaced it and conflicts with the old name.
+  nvidia-open-dkms
   nvidia-settings
   nvidia-utils
   libva
@@ -43,6 +45,12 @@ if pacman -Qs hyprland > /dev/null; then
     for hyprnvi in hyprland-git hyprland-nvidia hyprland-nvidia-git hyprland-nvidia-hidpi-git; do
     sudo pacman -R --noconfirm "$hyprnvi" 2>/dev/null | tee -a "$LOG" || true
     done
+fi
+
+# A leftover nvidia-dkms blocks nvidia-open-dkms, which conflicts with it
+if pacman -Qq nvidia-dkms &>/dev/null; then
+  printf "${YELLOW} Removing legacy nvidia-dkms, replaced by nvidia-open-dkms...${RESET}\n"
+  uninstall_package "nvidia-dkms" 2>&1 | tee -a "$LOG" || true
 fi
 
 # Install additional Nvidia packages

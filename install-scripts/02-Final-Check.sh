@@ -23,8 +23,8 @@ packages=(
   awww
   util-linux
   wallust
-  # waybar is checked further down: Arch uses waybar-git and it reports a
-  # build tag rather than a plain package version
+  # waybar is checked further down: it reports a build tag rather than a plain
+  # package version
   wl-clipboard
   wlogout
   kitty
@@ -155,12 +155,13 @@ for bin in "${binaries[@]}"; do
   fi
 done
 
-# waybar comes from the AUR as waybar-git on Arch, so either name satisfies
-# the dots. `waybar -v` reports a build tag that pins the exact revision,
-# which the package version alone does not:
-#   Waybar v0.15.0-1100-gf6f73c81 (branch 'master')
+# waybar comes from the official repositories. A waybar-git install left behind
+# by an older revision of these scripts still satisfies the dots.
+# `waybar -v` reports a build tag that pins the exact revision, which the
+# package version alone does not:
+#   Waybar v0.16.0-1100-gf6f73c81 (branch 'master')
 waybar_pkg=""
-for candidate in waybar-git waybar; do
+for candidate in waybar waybar-git; do
   if is_installed_pacman "$candidate"; then
     waybar_pkg="$candidate"
     break
