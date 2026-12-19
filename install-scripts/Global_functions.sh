@@ -137,22 +137,27 @@ request_sudo() {
   return 0
 }
 
-# Install/force-reinstall with pacman and record failures.
-_pacman_install() {
+# Run one package install through the given manager and record the outcome.
+# $1 package, $2 log, $3 force (1 = reinstall even when up to date), and the
+# remaining arguments are the manager command, e.g. `sudo pacman` or $ISAUR.
+_run_package_install() {
   local pkg="$1" log="$2" force="$3"
-  local -a pacman_args=(-S --noconfirm --needed)
+  shift 3
+  local -a manager=("$@")
+  local -a args=(-S --noconfirm --needed)
   local pid=0
 
   if [ "$force" -eq 1 ]; then
-    pacman_args=(-S --noconfirm)
+    args=(-S --noconfirm)
   fi
 
   (
-    stdbuf -oL sudo pacman "${pacman_args[@]}" "$pkg" 2>&1
+    stdbuf -oL "${manager[@]}" "${args[@]}" "$pkg" 2>&1
   ) >>"$log" 2>&1 &
   pid=$!
   show_progress "$pid" "$pkg"
 
+  # AUR helpers write to the same database as pacman, so one query covers both
   if pacman -Q "$pkg" &>/dev/null; then
     INSTALLED_PACKAGES_CACHE=" ${INSTALLED_PACKAGES_CACHE} $pkg "
     echo -e "${OK} Package ${YELLOW}$pkg${RESET} has been successfully installed!"
@@ -162,6 +167,32 @@ _pacman_install() {
     echo -e "\n${ERROR} ${YELLOW}$pkg${RESET} failed to install. Please check the $log. You may need to install manually."
     log_to_file "[ERROR] $pkg failed to install"
   fi
+}
+
+# Install/force-reinstall with pacman and record failures.
+_pacman_install() {
+  _run_package_install "$1" "$2" "$3" sudo pacman
+}
+
+# Install/force-reinstall through the AUR helper and record failures.
+_aur_install() {
+  _run_package_install "$1" "$2" "$3" "$ISAUR"
+}
+
+# True when a configured sync repository provides the package, so pacman can
+# install it without an AUR helper. Only the sync databases are read: no root
+# and no network are needed.
+package_is_in_repo() {
+  # Without synced databases every lookup fails, which would send repository
+  # packages to the AUR helper. Say so once instead of failing obscurely.
+  if [ "${SYNC_DBS_CHECKED:-0}" -eq 0 ]; then
+    SYNC_DBS_CHECKED=1
+    if ! compgen -G "/var/lib/pacman/sync/*.db" >/dev/null 2>&1; then
+      warn "No pacman sync databases found. Run 'sudo pacman -Sy' so repository packages can be detected."
+    fi
+  fi
+
+  pacman -Si "$1" &>/dev/null
 }
 
 # Function to install packages with pacman
@@ -184,71 +215,49 @@ reinstall_package_pacman() {
 
 ISAUR="${ISAUR:-$(command -v yay || command -v paru || true)}"
 
-# Fail loudly-but-safely when no AUR helper is available, instead of running an
-# empty command ("if -Q pkg" is a syntax error).
+# Fail loudly-but-safely when a package that no repository provides needs an AUR
+# helper and none is available, instead of running an empty command
+# ("if -Q pkg" is a syntax error).
 require_aur_helper() {
   if [ -z "${ISAUR:-}" ]; then
     record_package_failure "$1"
-    echo -e "${ERROR} Neither ${YELLOW}yay${RESET} nor ${YELLOW}paru${RESET} is available. Skipping AUR package ${YELLOW}$1${RESET}."
+    echo -e "${ERROR} ${YELLOW}$1${RESET} is not in the configured repositories and neither ${YELLOW}yay${RESET} nor ${YELLOW}paru${RESET} is available. Skipping AUR package ${YELLOW}$1${RESET}."
     log_to_file "[ERROR] No AUR helper; skipped $1"
     return 1
   fi
   return 0
 }
 
-# Function to install packages with either yay or paru
+# Function to install packages: pacman when a repository provides the package,
+# the AUR helper only for the packages that need it.
 install_package() {
   local pkg="$1" log="${2:-$LOG}"
-  local pid=0
-
-  require_aur_helper "$pkg" || return 0
 
   if package_is_installed "$pkg"; then
     echo -e "${INFO} ${MAGENTA}$pkg${RESET} is already installed. Skipping..."
     return 0
   fi
 
-  (
-    stdbuf -oL "$ISAUR" -S --noconfirm --needed "$pkg" 2>&1
-  ) >>"$log" 2>&1 &
-  pid=$!
-  show_progress "$pid" "$pkg"
-
-  # Double check if package is installed
-  if "$ISAUR" -Q "$pkg" &>/dev/null; then
-    INSTALLED_PACKAGES_CACHE=" ${INSTALLED_PACKAGES_CACHE} $pkg "
-    echo -e "${OK} Package ${YELLOW}$pkg${RESET} has been successfully installed!"
-    log_to_file "[OK] Package $pkg has been successfully installed"
-  else
-    record_package_failure "$pkg"
-    echo -e "\n${ERROR} ${YELLOW}$pkg${RESET} failed to install :( , please check the $log. You may need to install manually! Sorry I have tried :("
-    log_to_file "[ERROR] $pkg failed to install"
+  if package_is_in_repo "$pkg"; then
+    _pacman_install "$pkg" "$log" 0
+    return 0
   fi
-}
-
-# Function to just install packages with either yay or paru without checking if installed
-install_package_f() {
-  local pkg="$1" log="${2:-$LOG}"
-  local pid=0
 
   require_aur_helper "$pkg" || return 0
+  _aur_install "$pkg" "$log" 0
+}
 
-  (
-    stdbuf -oL "$ISAUR" -S --noconfirm "$pkg" 2>&1
-  ) >>"$log" 2>&1 &
-  pid=$!
-  show_progress "$pid" "$pkg"
+# Same as install_package, but reinstalls without checking if it is installed
+install_package_f() {
+  local pkg="$1" log="${2:-$LOG}"
 
-  # Double check if package is installed
-  if "$ISAUR" -Q "$pkg" &>/dev/null; then
-    INSTALLED_PACKAGES_CACHE=" ${INSTALLED_PACKAGES_CACHE} $pkg "
-    echo -e "${OK} Package ${YELLOW}$pkg${RESET} has been successfully installed!"
-    log_to_file "[OK] Package $pkg has been successfully installed"
-  else
-    record_package_failure "$pkg"
-    echo -e "\n${ERROR} ${YELLOW}$pkg${RESET} failed to install :( , please check the $log. You may need to install manually! Sorry I have tried :("
-    log_to_file "[ERROR] $pkg failed to install"
+  if package_is_in_repo "$pkg"; then
+    _pacman_install "$pkg" "$log" 1
+    return 0
   fi
+
+  require_aur_helper "$pkg" || return 0
+  _aur_install "$pkg" "$log" 1
 }
 
 # Function for removing packages
@@ -266,8 +275,12 @@ uninstall_package() {
       echo -e "\e[1A\e[K${OK} $pkg removed."
       log_to_file "[OK] Removed $pkg"
     else
-      echo -e "\e[1A\e[K${ERROR} $pkg Removal failed. No actions required."
-      log_to_file "[ERROR] Failed to remove $pkg (pacman exit $pacman_status)"
+      # A removal that fails is easy to miss, and the package it was supposed to
+      # make room for is then never installed. Record it so install.sh and
+      # update-deps.sh report it and exit non-zero.
+      record_package_failure "$pkg"
+      echo -e "\e[1A\e[K${ERROR} $pkg could not be removed (pacman exit $pacman_status). See $LOG."
+      log_to_file "[ERROR] $pkg could not be removed (pacman exit $pacman_status)"
       return 1
     fi
   else

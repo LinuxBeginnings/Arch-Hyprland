@@ -366,7 +366,7 @@ nvidia_detected=false
 if has_nvidia_gpu; then
   nvidia_detected=true
   if [ "$DRY_RUN" -eq 0 ]; then
-    whiptail --title "NVIDIA GPU Detected" --msgbox "NVIDIA GPU detected in your system.\n\nNOTE: The script will install nvidia-dkms, nvidia-utils, and nvidia-settings if you chose to configure." 12 60
+    whiptail --title "NVIDIA GPU Detected" --msgbox "NVIDIA GPU detected in your system.\n\nNOTE: The script will install nvidia-open-dkms, nvidia-utils, and nvidia-settings if you chose to configure." 12 60
   else
     echo "${SKY_BLUE}[DRY-RUN]${RESET} NVIDIA GPU detected."
   fi
@@ -713,14 +713,15 @@ if [ ${#deferred_non_fatal_failures[@]} -gt 0 ]; then
   fi
 fi
 
-# Packages that failed to install were recorded by Global_functions.sh
+# Packages that failed to install, and packages that could not be removed,
+# are recorded by Global_functions.sh
 if [ -s "$FAILED_PACKAGES_FILE" ]; then
   mapfile -t failed_packages < <(sort -u "$FAILED_PACKAGES_FILE")
-  printf "\n%s %d package(s) failed to install during this run:\n" "${ERROR}" "${#failed_packages[@]}" | tee -a "$LOG"
+  printf "\n%s %d package(s) need attention after this run:\n" "${ERROR}" "${#failed_packages[@]}" | tee -a "$LOG"
   for failed_pkg in "${failed_packages[@]}"; do
     printf "  - %s\n" "$failed_pkg" | tee -a "$LOG"
   done
-  printf "%s Install them manually, or fix the cause (details in %s) and rerun the installer. Exiting with an error status.\n" "${NOTE}" "$LOG" | tee -a "$LOG"
+  printf "%s Fix the cause (details in %s) and rerun the installer. Exiting with an error status.\n" "${NOTE}" "$LOG" | tee -a "$LOG"
   install_exit_code=1
 fi
 

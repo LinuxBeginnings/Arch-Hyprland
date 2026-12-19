@@ -1,5 +1,37 @@
 ## CHANGELOG
 
+## Dec 2026
+
+- Added:
+  - `AUR-pkgs.md`
+    - Lists every package the installer cannot get from the official repos,
+      with the source line and the alternative when one exists
+
+- Changed:
+  - Packages come from the official repos whenever they are available
+    - `install_package` / `install_package_f` pick their backend per package:
+      `pacman` for anything a sync repo provides, `yay`/`paru` otherwise
+    - The AUR helper is no longer required for a normal install, and a missing
+      helper only skips the AUR-only packages
+  - Arch installs the repo `waybar` again instead of `waybar-git`
+    - A leftover `waybar-git` is removed first, as it conflicts with `waybar`
+    - `02-Final-Check.sh` accepts either name
+
+- Fixed:
+  - `nvidia.sh` installs `nvidia-open-dkms`
+    - `nvidia-dkms` no longer exists in the repositories or the AUR, so the
+      package always failed to install
+    - A leftover `nvidia-dkms` is removed first, `nvidia-open-dkms` conflicts
+      with it
+  - `README.md` and `install.sh` no longer mention the removed `nvidia-dkms`
+  - A conflict removal that fails is no longer silent
+    - `uninstall_package` records it in `Install-Logs/.failed-packages`, so
+      `install.sh` reports it and exits non-zero
+    - `01-hypr-pkgs.sh` explains that a surviving `waybar-git` blocks the repo
+      `waybar`, instead of the install just reporting "already installed"
+    - `update-deps.sh` reads `Install-Logs/.failed-packages` instead of
+      scraping the log for one message shape, so removals show up there too
+
 ## Nov 2026
 
 - Added:

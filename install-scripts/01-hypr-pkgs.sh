@@ -59,7 +59,7 @@ hypr_package=(
   unzip # needed later
   util-linux
   uwsm       # In case someone selects USWM login
-  waybar-git # AUR; the repo waybar is removed below as a conflict
+  waybar     # official repo; a legacy waybar-git is removed below
   wget
   wl-clipboard
   wlogout
@@ -96,7 +96,7 @@ uninstall=(
   wallust-git
   rofi-lbonn-wayland
   rofi-lbonn-wayland-git
-  waybar # repo variant, conflicts with waybar-git
+  waybar-git # AUR variant, conflicts with the repo waybar
 )
 
 ## WARNING: DO NOT EDIT BEYOND THIS LINE IF YOU DON'T KNOW WHAT YOU ARE DOING! ##
@@ -129,21 +129,11 @@ if pacman -Qq rofi &>/dev/null; then
   fi
 fi
 
-# Repo waybar has to go before waybar-git can be installed. `pacman -Qi waybar`
-# resolves through provides and also matches waybar-git, so check the exact name.
-skip_waybar_uninstall=true
-if pacman -Qq waybar &>/dev/null; then
-  skip_waybar_uninstall=false
-fi
-
 # conflicting packages removal
 overall_failed=0
 printf "\n%s - ${SKY_BLUE}Removing some packages${RESET} as it conflicts with KooL's Hyprland Dots \n" "${NOTE}"
 for PKG in "${uninstall[@]}"; do
   if [[ "$PKG" == "rofi" && "$skip_rofi_uninstall" == "true" ]]; then
-    continue
-  fi
-  if [[ "$PKG" == "waybar" && "$skip_waybar_uninstall" == "true" ]]; then
     continue
   fi
   uninstall_package "$PKG" 2>&1 | tee -a "$LOG"
@@ -155,6 +145,16 @@ done
 
 if [ $overall_failed -ne 0 ]; then
   echo -e "${ERROR} Some packages failed to uninstall. Please check the log."
+fi
+
+# waybar-git provides waybar, so a removal that failed above would make the
+# install below report "waybar is already installed" and skip, leaving the git
+# build in place. uninstall_package has already recorded the failure; spell out
+# the consequence and the fix instead of letting the skip look normal.
+if package_is_installed waybar-git; then
+  echo -e "${ERROR} ${YELLOW}waybar-git${RESET} is still installed, so the repository ${YELLOW}waybar${RESET} cannot replace it."
+  echo -e "${INFO} Remove it manually and rerun: ${YELLOW}sudo pacman -R waybar-git${RESET}"
+  log_to_file "[ERROR] waybar-git is still installed; the repository waybar was not installed"
 fi
 
 printf "\n%.0s" {1..1}

@@ -52,6 +52,8 @@ done
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PARENT_DIR="$SCRIPT_DIR/.."
 LOG_DIR="$PARENT_DIR/Install-Logs"
+# Global_functions.sh records every package it failed to install or remove here
+FAILED_PACKAGES_FILE="$LOG_DIR/.failed-packages"
 
 mkdir -p "$LOG_DIR"
 cd "$PARENT_DIR" || {
@@ -111,6 +113,9 @@ PACKAGES_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_packages.log"
 PRE_CLEANUP_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_pre-cleanup.log"
 CHECK_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_check.log"
 
+# Start with a clean failure report, so the summary covers this run only
+rm -f "$FAILED_PACKAGES_FILE"
+
 strip_ansi() {
   sed -r 's/\x1B\[[0-9;]*[mK]//g'
 }
@@ -161,7 +166,13 @@ if [ -f "$CHECK_LOG" ]; then
 fi
 
 mapfile -t installed_pkgs < <(awk '/\[OK\] Package /{print $3}' "$clean_packages_log" 2>/dev/null | sort -u)
-mapfile -t failed_pkgs < <(awk '/failed to install/{print $2}' "$clean_packages_log" 2>/dev/null | sort -u)
+
+# Read the failure report the scripts wrote instead of scraping the log for one
+# message shape, so failed removals are reported next to failed installs
+failed_pkgs=()
+if [ -s "$FAILED_PACKAGES_FILE" ]; then
+  mapfile -t failed_pkgs < <(sort -u "$FAILED_PACKAGES_FILE")
+fi
 
 latest_final_log="$(ls -t "$LOG_DIR"/00_CHECK-*_installed.log 2>/dev/null | head -n 1)"
 missing_pkgs=()
