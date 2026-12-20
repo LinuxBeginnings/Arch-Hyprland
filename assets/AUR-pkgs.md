@@ -9,9 +9,9 @@ Verified 2026-12-19 against a synced Arch package database
 
 ## Scope
 
-`install-scripts/` installs 141 unique package names: 132 through the AUR-helper
+`install-scripts/` installs 155 unique package names: 146 through the AUR-helper
 path (`install_package` / `install_package_f`) and 9 explicitly with `pacman`
-(the `00-base.sh` list plus `cage`). 131 of the 141 resolve in the official
+(the `00-base.sh` list plus `cage`). 145 of the 155 resolve in the official
 repositories, so only the 10 below ever need the AUR.
 
 ## AUR-only packages
@@ -54,9 +54,12 @@ These were AUR-only in the past and are now in `extra`, so they are ordinary
 repository packages and must not require an AUR helper:
 
 `hyprland`, `hypridle`, `hyprlock`, `hyprpolkitagent`, `hyprsunset`,
-`hyprland-guiutils`, `quickshell`, `uwsm`, `cliphist`, `swaync`, `awww`,
-`asusctl`, `rog-control-center`, `libdbusmenu-gtk3`, `yazi`, `nwg-look`,
-`nwg-displays`, `nwg-dock-hyprland`, `gtk-layer-shell`, `python-pyquery`.
+`hyprland-guiutils`, `hyprlauncher`, `hyprpaper`, `hyprpicker`, `hyprpwcenter`,
+`hyprshutdown`, `hyprtoolkit`, `luciole`, `quickshell`, `uwsm`, `cliphist`,
+`swaync`, `awww`, `asusctl`, `rog-control-center`, `libdbusmenu-gtk3`, `yazi`,
+`nwg-look`, `nwg-displays`, `nwg-dock-hyprland`, `gtk-layer-shell`,
+`python-pyquery`, `7zip`, `bat`, `bubblewrap`, `poppler`, `xdg-terminal-exec`,
+`gvfs-smb`.
 
 ## Corrections applied on this branch
 

@@ -18,15 +18,26 @@ Extra=(
 
 hypr_package=(
   #aylurs-gtk-shell
+  7zip          # encrypted 7z archives in Luciole
+  bat           # syntax highlighting in Luciole previews
   bc
+  bubblewrap    # Luciole .thumbnailer helpers
   cliphist
   curl
+  ffmpeg        # video/audio thumbnails in Luciole
   grim
   gvfs
   gvfs-mtp
-  hyprpolkitagent
-  hyprsunset
+  gvfs-smb      # SMB remote folders in Luciole
+  hyprlauncher  # Hyprland app launcher
   hyprland-guiutils
+  hyprpaper     # Hyprland wallpaper utility
+  hyprpicker    # Hyprland color picker
+  hyprpolkitagent
+  hyprpwcenter  # Hyprland PipeWire control center
+  hyprshutdown  # Hyprland graceful shutdown
+  hyprsunset
+  hyprtoolkit   # GUI toolkit used by hyprlauncher and hyprland-guiutils
   imagemagick
   inxi
   jq
@@ -34,6 +45,7 @@ hypr_package=(
   kvantum
   kvantum-qt5
   libspng
+  luciole       # Noctalia Wayland file manager
   lua
   nano
   network-manager-applet
@@ -41,6 +53,7 @@ hypr_package=(
   pavucontrol
   libpulse
   playerctl
+  poppler       # PDF thumbnails in Luciole
   python-requests
   python-pyquery
   qt5ct
@@ -64,6 +77,7 @@ hypr_package=(
   wl-clipboard
   wlogout
   #xfce-polkit
+  xdg-terminal-exec # terminal actions in Luciole
   xdg-user-dirs
   xdg-utils
   yad

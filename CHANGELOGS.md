@@ -3,6 +3,39 @@
 ## Dec 2026
 
 - Added:
+  - Luciole, the Noctalia Wayland file manager, to the default packages
+    - `luciole` comes from the Arch `extra` repo and installs with `pacman`
+      through `install_package`, so it needs no AUR helper
+    - The Noctalia docs only offer a PPA for Debian and Ubuntu; the Arch
+      package is the same app and needs no third-party repository
+    - Optional Luciole helpers added to `01-hypr-pkgs.sh`:
+      - `7zip` to open encrypted 7z archives
+      - `bat` for syntax highlighting in previews
+      - `bubblewrap` for the `.thumbnailer` helpers
+      - `ffmpeg` for video and audio thumbnails
+      - `gvfs-smb` for SMB remote folders
+      - `poppler` for PDF thumbnails
+      - `xdg-terminal-exec` for "open terminal here" actions
+  - Missing Hyprland ecosystem packages added to `01-hypr-pkgs.sh`
+    - `hyprlauncher` (app launcher), `hyprpaper` (wallpaper utility),
+      `hyprpicker` (color picker), `hyprpwcenter` (PipeWire control center),
+      `hyprshutdown` (graceful shutdown)
+    - `hyprtoolkit`, the GUI toolkit that `hyprlauncher` and
+      `hyprland-guiutils` need
+    - These join the ecosystem packages already installed: `hyprland`,
+      `hypridle`, `hyprlock`, `hyprpolkitagent`, `hyprsunset` and
+      `hyprland-guiutils`
+  - `02-Final-Check.sh` now checks all new packages
+    - Missing `luciole`, the helpers or the Hyprland apps are reported as a
+      failed install, like the other essentials
+  - `uninstall.sh` menu offers the new user-facing apps
+    - `luciole`, `hyprlauncher`, `hyprpicker`, `hyprpaper`, `hyprshutdown`,
+      `hyprpwcenter`
+    - All are off by default, so a normal uninstall leaves them installed
+  - `assets/AUR-pkgs.md` inventory refreshed
+    - 155 unique package names (was 141): 146 go through the helper path,
+      145 resolve in official repos, 10 are AUR-only
+    - The new packages are listed under "Packages that look like AUR but are not"
   - `AUR-pkgs.md`
     - Lists every package the installer cannot get from the official repos,
       with the source line and the alternative when one exists

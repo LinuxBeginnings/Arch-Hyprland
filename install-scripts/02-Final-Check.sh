@@ -10,7 +10,21 @@
 # NOTE: These package check are only the essentials
 
 packages=(
+  7zip
+  bat
+  bubblewrap
   cliphist
+  ffmpeg
+  gvfs-smb
+  hyprlauncher
+  hyprpaper
+  hyprpicker
+  hyprpwcenter
+  hyprshutdown
+  hyprtoolkit
+  luciole
+  poppler
+  xdg-terminal-exec
   kvantum
   kvantum-qt5
   qt5-declarative
