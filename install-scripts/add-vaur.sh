@@ -11,13 +11,13 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-COLOURS="$SCRIPT_DIR/src/Arch-Hyprland/install-scripts/colours.sh"
+COLOURS="$SCRIPT_DIR/colours.sh"
 
 if [ ! -r "$COLOURS" ]; then
   printf '[ERROR] Missing colour helper: %s\n' "$COLOURS" >&2
   exit 1
 fi
-# shellcheck source=src/Arch-Hyprland/install-scripts/colours.sh
+# shellcheck source=colours.sh
 source "$COLOURS"
 
 VAUR_URL="https://vaur.butterfly.so"
