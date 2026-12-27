@@ -41,6 +41,9 @@
       with the source line and the alternative when one exists
 
 - Changed:
+  - Removed "ags" and "rog" from install.sh menu
+    - Quickshell is already installed by default for desktop overview
+    - ROG laptops package configuration removed from the default options checklist
   - Packages come from the official repos whenever they are available
     - `install_package` / `install_package_f` pick their backend per package:
       `pacman` for anything a sync repo provides, `yay`/`paru` otherwise

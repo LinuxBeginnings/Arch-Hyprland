@@ -418,9 +418,7 @@ options_command+=(
   "thunar" "Do you want Thunar file manager to be installed?" "$(option_state thunar)"
   "zsh" "Install zsh shell with Oh-My-Zsh?" "$(option_state zsh)"
   "pokemon" "Add Pokemon color scripts to your terminal?" "$(option_state pokemon)"
-  "rog" "Are you installing on Asus ROG laptops?" "$(option_state rog)"
   "dots" "Download and install pre-configured KooL Hyprland dotfiles?" "$(option_state dots)"
-  "ags" "Install AGS as an alternative desktop overview? (quickshell is installed)" "$(option_state ags)"
 )
 
 # Capture the selected options before the while loop starts
@@ -428,7 +426,7 @@ while true; do
   # A dry run has nobody to answer the checklist: take the preset values instead
   if [ "$DRY_RUN" -eq 1 ]; then
     selected_options=""
-    for dry_option in nvidia nouveau input_group sddm sddm_theme gtk_themes bluetooth thunar zsh pokemon rog dots ags; do
+    for dry_option in nvidia nouveau input_group sddm sddm_theme gtk_themes bluetooth thunar zsh pokemon dots; do
       if [ "$(option_state "$dry_option")" == "ON" ]; then
         selected_options+="$dry_option "
       fi
