@@ -238,17 +238,13 @@ execute_script() {
 }
 
 ## Default values for the options (will be overwritten by preset file if available)
-gtk_themes="OFF"
 bluetooth="OFF"
 thunar="OFF"
 sddm="OFF"
 sddm_theme="OFF"
 zsh="OFF"
 pokemon="OFF"
-rog="OFF"
 dots="OFF"
-ags="OFF"
-input_group="OFF"
 nvidia="OFF"
 nouveau="OFF"
 
@@ -385,22 +381,13 @@ if [ "$nvidia_detected" = "true" ]; then
   )
 fi
 
-# Add 'input_group' option if user is not in input group
-input_group_detected=false
+# Inform user if not in input group (required for Waybar features)
 if ! id -nG "$(id -un)" 2>/dev/null | tr ' ' '\n' | grep -qx input; then
-  input_group_detected=true
   if [ "$DRY_RUN" -eq 0 ]; then
-    whiptail --title "Input Group" --msgbox "You are not currently in the input group.\n\nAdding you to the input group might be necessary for the Waybar keyboard-state functionality." 12 60
+    whiptail --title "Input Group" --msgbox "Adding you to input group for waybar features" 10 60
   else
     echo "${SKY_BLUE}[DRY-RUN]${RESET} your user is not in the input group."
   fi
-fi
-
-# Add 'input_group' option if necessary
-if [ "$input_group_detected" = "true" ]; then
-  options_command+=(
-    "input_group" "Add your USER to input group for some waybar functionality?" "$(option_state input_group)"
-  )
 fi
 
 # Conditionally add SDDM and SDDM theme options if no active login manager is found
@@ -413,7 +400,6 @@ fi
 
 # Add the remaining static options
 options_command+=(
-  "gtk_themes" "Install GTK themes? (required for Dark/Light function)" "$(option_state gtk_themes)"
   "bluetooth" "Do you want script to configure Bluetooth?" "$(option_state bluetooth)"
   "thunar" "Do you want Thunar file manager to be installed?" "$(option_state thunar)"
   "zsh" "Install zsh shell with Oh-My-Zsh?" "$(option_state zsh)"
@@ -426,7 +412,7 @@ while true; do
   # A dry run has nobody to answer the checklist: take the preset values instead
   if [ "$DRY_RUN" -eq 1 ]; then
     selected_options=""
-    for dry_option in nvidia nouveau input_group sddm sddm_theme gtk_themes bluetooth thunar zsh pokemon dots; do
+    for dry_option in nvidia nouveau sddm sddm_theme bluetooth thunar zsh pokemon dots; do
       if [ "$(option_state "$dry_option")" == "ON" ]; then
         selected_options+="$dry_option "
       fi
@@ -600,6 +586,14 @@ execute_script "xdph.sh" || {
   exit 1
 }
 
+sleep 1
+echo "${INFO} Adding user into ${SKY_BLUE}input group...${RESET}" | tee -a "$LOG"
+execute_script "InputGroup.sh"
+
+sleep 1
+echo "${INFO} Installing ${SKY_BLUE}GTK themes...${RESET}" | tee -a "$LOG"
+execute_script "gtk_themes.sh"
+
 section "Optional components"
 
 # Clean up the selected options (remove quotes and trim spaces)
@@ -629,14 +623,6 @@ for option in "${options[@]}"; do
     echo "${INFO} blacklisting ${SKY_BLUE}nouveau${RESET}" | tee -a "$LOG"
     execute_script "nvidia_nouveau.sh" || warn "nouveau blacklist setup failed; check the log."
     ;;
-  gtk_themes)
-    echo "${INFO} Installing ${SKY_BLUE}GTK themes...${RESET}" | tee -a "$LOG"
-    execute_script "gtk_themes.sh"
-    ;;
-  input_group)
-    echo "${INFO} Adding user into ${SKY_BLUE}input group...${RESET}" | tee -a "$LOG"
-    execute_script "InputGroup.sh"
-    ;;
   bluetooth)
     echo "${INFO} Configuring ${SKY_BLUE}Bluetooth...${RESET}" | tee -a "$LOG"
     execute_script "bluetooth.sh"
@@ -657,14 +643,6 @@ for option in "${options[@]}"; do
   pokemon)
     echo "${INFO} Adding ${SKY_BLUE}Pokemon color scripts to terminal...${RESET}" | tee -a "$LOG"
     execute_script "zsh_pokemon.sh"
-    ;;
-  rog)
-    echo "${INFO} Installing ${SKY_BLUE}ROG laptop packages...${RESET}" | tee -a "$LOG"
-    execute_script "rog.sh"
-    ;;
-  ags)
-    echo "${INFO} Installing ${SKY_BLUE}AGS (Aylur's GTK Shell) desktop overview...${RESET}" | tee -a "$LOG"
-    execute_script "ags.sh" || warn "AGS installation failed; the quickshell overview remains available."
     ;;
   dots)
     if [ "$wallust_setup_failed" -ne 0 ]; then
@@ -762,7 +740,7 @@ if pacman -Q hyprland &>/dev/null || pacman -Q hyprland-git &>/dev/null; then
   done
 else
   # Print error message if neither package is installed
-  printf "\n${WARN} Hyprland is NOT installed. Check the 00_CHECK-*_installed.log file and the other logs in Install-Logs/."
+  printf '\n%s Hyprland is NOT installed. Check the 00_CHECK-*_installed.log file and the other logs in Install-Logs/.\n' "$WARN"
   printf "\n%.0s" {1..3}
   exit 1
 fi

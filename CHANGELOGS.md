@@ -41,6 +41,12 @@
       with the source line and the alternative when one exists
 
 - Changed:
+  - `install.sh`:
+    - GTK themes (`gtk_themes.sh`) now installs by default as part of the desktop stack
+    - Input group configuration (`InputGroup.sh`) is now required and enabled by default for Waybar functionality
+    - Updated input group whiptail dialog message to "Adding you to input group for waybar features"
+    - Removed "gtk_themes" and "input_group" from options checklist menu and dry-run loop
+    - Removed remaining option handling, defaults, and loop cases for "ags" and "rog"
   - Removed "ags" and "rog" from install.sh menu
     - Quickshell is already installed by default for desktop overview
     - ROG laptops package configuration removed from the default options checklist
