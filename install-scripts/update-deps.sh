@@ -20,6 +20,7 @@ Options:
 Env overrides:
   DEPENDENCIES_SCRIPT     Path to dependencies script
   PACKAGES_SCRIPT         Path to packages script
+  WITTY_SCRIPT            Path to witty terminal script
   CHECK_SCRIPT            Path to final check script
 EOF
 }
@@ -80,6 +81,7 @@ DEPENDENCIES_SCRIPT="${DEPENDENCIES_SCRIPT:-$(pick_script "dependencies" || pick
 PACKAGES_SCRIPT="${PACKAGES_SCRIPT:-$(pick_script "hypr-pkgs" || pick_script "pkgs")}"
 CHECK_SCRIPT="${CHECK_SCRIPT:-$(pick_script "Final-Check" || pick_script "Final")}"
 PRE_CLEANUP_SCRIPT="$(pick_script "pre-cleanup" || true)"
+WITTY_SCRIPT="${WITTY_SCRIPT:-$SCRIPT_DIR/install-witty-terminal.sh}"
 
 if [ -n "$DEPENDENCIES_SCRIPT" ] && [ ! -f "$DEPENDENCIES_SCRIPT" ]; then
   echo "Script not found: $DEPENDENCIES_SCRIPT"
@@ -97,12 +99,85 @@ if [ "$INCLUDE_PRE_CLEANUP" -eq 1 ] && [ -n "$PRE_CLEANUP_SCRIPT" ] && [ ! -f "$
   echo "Script not found: $PRE_CLEANUP_SCRIPT"
   exit 1
 fi
+if [ -n "$WITTY_SCRIPT" ] && [ ! -f "$WITTY_SCRIPT" ]; then
+  echo "Script not found: $WITTY_SCRIPT"
+  exit 1
+fi
+
+is_witty_installed() {
+  command -v witty >/dev/null 2>&1 || [ -x /usr/local/bin/witty ]
+}
+
+get_witty_installed_version() {
+  local bin="witty"
+  if ! command -v witty >/dev/null 2>&1 && [ -x /usr/local/bin/witty ]; then
+    bin="/usr/local/bin/witty"
+  fi
+  "$bin" --version 2>/dev/null | sed -nE 's/^[Ww]itty[[:space:]]+v?([0-9]+(\.[0-9]+)+).*/\1/p' | head -n1
+}
+
+get_witty_latest_version() {
+  local tag=""
+  local release_json=""
+  release_json="$(curl -fsSL --connect-timeout 5 -m 10 "https://api.github.com/repos/witty-terminal/witty/releases/latest" 2>/dev/null)" || true
+  if [ -n "$release_json" ]; then
+    if command -v jq >/dev/null 2>&1; then
+      tag="$(printf '%s' "$release_json" | jq -r '.tag_name // empty' 2>/dev/null)"
+    elif command -v python3 >/dev/null 2>&1; then
+      tag="$(printf '%s' "$release_json" | python3 -c 'import json, sys; data = json.load(sys.stdin); print(data.get("tag_name", ""))' 2>/dev/null)"
+    fi
+    if [ -z "$tag" ]; then
+      tag="$(printf '%s' "$release_json" | sed -nE 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/p' | head -n1)"
+    fi
+  fi
+  if [ -z "$tag" ]; then
+    local eff_url
+    eff_url="$(curl -fsSLI --connect-timeout 5 -m 10 -o /dev/null -w "%{url_effective}" "https://github.com/witty-terminal/witty/releases/latest" 2>/dev/null)" || true
+    if [ -n "$eff_url" ] && [ "$eff_url" != "https://github.com/witty-terminal/witty/releases/latest" ]; then
+      tag="$(basename "$eff_url")"
+    fi
+  fi
+  tag="${tag#v}"
+  printf '%s' "$tag"
+}
+
+witty_needs_update() {
+  if ! is_witty_installed; then
+    return 1
+  fi
+  local installed_ver latest_ver
+  installed_ver="$(get_witty_installed_version)"
+  if [ -z "$installed_ver" ]; then
+    return 0
+  fi
+  latest_ver="$(get_witty_latest_version)"
+  if [ -z "$latest_ver" ]; then
+    return 1
+  fi
+  if command -v vercmp >/dev/null 2>&1; then
+    [ "$(vercmp "$installed_ver" "$latest_ver")" -lt 0 ]
+    return $?
+  fi
+  if [ "$installed_ver" != "$latest_ver" ] && [ "$(printf '%s\n%s\n' "$installed_ver" "$latest_ver" | sort -V | head -n1)" = "$installed_ver" ]; then
+    return 0
+  fi
+  return 1
+}
 
 if [ "$DRY_RUN" -eq 1 ]; then
   echo "Dry run. Scripts that would execute:"
   [ -n "$DEPENDENCIES_SCRIPT" ] && echo "  dependencies: $DEPENDENCIES_SCRIPT"
   [ -n "$PACKAGES_SCRIPT" ] && echo "  packages: $PACKAGES_SCRIPT"
   [ "$INCLUDE_PRE_CLEANUP" -eq 1 ] && [ -n "$PRE_CLEANUP_SCRIPT" ] && echo "  pre-cleanup: $PRE_CLEANUP_SCRIPT"
+  if is_witty_installed; then
+    local_witty_ver="$(get_witty_installed_version)"
+    latest_witty_ver="$(get_witty_latest_version)"
+    if witty_needs_update; then
+      [ -n "$WITTY_SCRIPT" ] && echo "  witty terminal: $WITTY_SCRIPT (update available: ${local_witty_ver:-unknown} -> ${latest_witty_ver:-latest})"
+    else
+      echo "  witty terminal: skipped (already up-to-date at ${local_witty_ver:-unknown})"
+    fi
+  fi
   [ -n "$CHECK_SCRIPT" ] && echo "  final check: $CHECK_SCRIPT"
   exit 0
 fi
@@ -111,6 +186,7 @@ RUN_STAMP="$(date +%d-%H%M%S)"
 DEPENDENCIES_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_dependencies.log"
 PACKAGES_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_packages.log"
 PRE_CLEANUP_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_pre-cleanup.log"
+WITTY_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_witty.log"
 CHECK_LOG="$LOG_DIR/update-deps-${RUN_STAMP}_check.log"
 
 # Start with a clean failure report, so the summary covers this run only
@@ -123,6 +199,8 @@ strip_ansi() {
 dependencies_status=0
 packages_status=0
 pre_cleanup_status=0
+witty_status=0
+witty_ran=0
 check_status=0
 
 if [ -n "$DEPENDENCIES_SCRIPT" ]; then
@@ -145,6 +223,23 @@ if [ "$INCLUDE_PRE_CLEANUP" -eq 1 ] && [ -n "$PRE_CLEANUP_SCRIPT" ]; then
   pre_cleanup_status=${PIPESTATUS[0]}
 fi
 
+if is_witty_installed; then
+  installed_witty="$(get_witty_installed_version)"
+  latest_witty="$(get_witty_latest_version)"
+  if witty_needs_update; then
+    if [ -n "$WITTY_SCRIPT" ]; then
+      echo
+      echo "Witty terminal update available (${installed_witty:-unknown} -> ${latest_witty:-latest}). Running witty terminal script: $(basename "$WITTY_SCRIPT")"
+      bash "$WITTY_SCRIPT" --update 2>&1 | tee "$WITTY_LOG"
+      witty_status=${PIPESTATUS[0]}
+      witty_ran=1
+    fi
+  else
+    echo
+    echo "Witty terminal already up-to-date (${installed_witty:-unknown}). Skipping witty terminal script."
+  fi
+fi
+
 if [ -n "$CHECK_SCRIPT" ]; then
   echo
   echo "Running final check: $(basename "$CHECK_SCRIPT")"
@@ -154,6 +249,7 @@ fi
 
 clean_dependencies_log="$(mktemp)"
 clean_packages_log="$(mktemp)"
+clean_witty_log="$(mktemp)"
 clean_check_log="$(mktemp)"
 if [ -f "$DEPENDENCIES_LOG" ]; then
   strip_ansi < "$DEPENDENCIES_LOG" > "$clean_dependencies_log"
@@ -161,11 +257,14 @@ fi
 if [ -f "$PACKAGES_LOG" ]; then
   strip_ansi < "$PACKAGES_LOG" > "$clean_packages_log"
 fi
+if [ -f "$WITTY_LOG" ]; then
+  strip_ansi < "$WITTY_LOG" > "$clean_witty_log"
+fi
 if [ -f "$CHECK_LOG" ]; then
   strip_ansi < "$CHECK_LOG" > "$clean_check_log"
 fi
 
-mapfile -t installed_pkgs < <(awk '/\[OK\] Package /{print $3}' "$clean_packages_log" 2>/dev/null | sort -u)
+mapfile -t installed_pkgs < <(cat "$clean_packages_log" "$clean_witty_log" 2>/dev/null | awk '/\[OK\] (Package |.*Witty terminal)/{print $3}' | sort -u)
 
 # Read the failure report the scripts wrote instead of scraping the log for one
 # message shape, so failed removals are reported next to failed installs
@@ -180,7 +279,7 @@ if [ -n "$latest_final_log" ] && [ -f "$latest_final_log" ]; then
   mapfile -t missing_pkgs < <(strip_ansi < "$latest_final_log" | awk 'NF==1')
 fi
 
-rm -f "$clean_dependencies_log" "$clean_packages_log" "$clean_check_log"
+rm -f "$clean_dependencies_log" "$clean_packages_log" "$clean_witty_log" "$clean_check_log"
 
 echo
 echo "Summary"
@@ -189,6 +288,15 @@ echo "Dependencies script: ${DEPENDENCIES_SCRIPT:-none}"
 echo "Packages script: ${PACKAGES_SCRIPT:-none}"
 if [ "$INCLUDE_PRE_CLEANUP" -eq 1 ]; then
   echo "Pre-cleanup script: ${PRE_CLEANUP_SCRIPT:-none}"
+fi
+if is_witty_installed; then
+  local_witty_ver="$(get_witty_installed_version)"
+  if [ "$witty_ran" -eq 1 ]; then
+    echo "Witty terminal script: ${WITTY_SCRIPT:-none} (updated from ${local_witty_ver:-unknown} to ${latest_witty:-latest})"
+    echo "Witty terminal exit status: $witty_status"
+  else
+    echo "Witty terminal: present and up-to-date (${local_witty_ver:-unknown})"
+  fi
 fi
 echo "Final check script: ${CHECK_SCRIPT:-none}"
 echo "Dependencies exit status: $dependencies_status"
@@ -218,7 +326,7 @@ else
 fi
 
 if [ "$dependencies_status" -ne 0 ] || [ "$packages_status" -ne 0 ] ||
-  [ "$check_status" -ne 0 ] || [ "$pre_cleanup_status" -ne 0 ]; then
+  [ "$check_status" -ne 0 ] || [ "$pre_cleanup_status" -ne 0 ] || [ "$witty_status" -ne 0 ]; then
   echo
   echo "One or more steps failed; review the logs above."
   exit 1

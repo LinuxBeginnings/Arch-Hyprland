@@ -3,6 +3,10 @@
 ## Dec 2026
 
 - Added:
+  - Witty terminal (`witty-terminal`)
+    - Ported `install-scripts/install-witty-terminal.sh` to install, update, remove, or check status of Witty terminal from GitHub releases into `/usr/local`
+    - Added `witty` as a selectable component option in `install.sh` checklist menu and preset loader (`witty` and `witty_terminal`)
+    - Added automatic version check and update logic to `install-scripts/update-deps.sh` to check for newer Witty terminal releases and update when installed
   - Luciole, the Noctalia Wayland file manager, to the default packages
     - `luciole` comes from the Arch `extra` repo and installs with `pacman`
       through `install_package`, so it needs no AUR helper

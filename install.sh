@@ -247,6 +247,7 @@ pokemon="OFF"
 dots="OFF"
 nvidia="OFF"
 nouveau="OFF"
+witty="OFF"
 
 # Function to load preset file
 load_preset() {
@@ -263,6 +264,9 @@ load_preset() {
 # Load the preset given with --preset, if any
 if [ -n "$PRESET_FILE" ]; then
   load_preset "$PRESET_FILE"
+  if [ -n "${witty_terminal:-}" ]; then
+    witty="$witty_terminal"
+  fi
 fi
 
 # Normalize a preset value into the ON/OFF states whiptail's checklist expects
@@ -402,6 +406,7 @@ fi
 options_command+=(
   "bluetooth" "Do you want script to configure Bluetooth?" "$(option_state bluetooth)"
   "thunar" "Do you want Thunar file manager to be installed?" "$(option_state thunar)"
+  "witty" "Install witty terminal?" "$(option_state witty)"
   "zsh" "Install zsh shell with Oh-My-Zsh?" "$(option_state zsh)"
   "pokemon" "Add Pokemon color scripts to your terminal?" "$(option_state pokemon)"
   "dots" "Download and install pre-configured KooL Hyprland dotfiles?" "$(option_state dots)"
@@ -412,7 +417,7 @@ while true; do
   # A dry run has nobody to answer the checklist: take the preset values instead
   if [ "$DRY_RUN" -eq 1 ]; then
     selected_options=""
-    for dry_option in nvidia nouveau sddm sddm_theme bluetooth thunar zsh pokemon dots; do
+    for dry_option in nvidia nouveau sddm sddm_theme bluetooth thunar witty zsh pokemon dots; do
       if [ "$(option_state "$dry_option")" == "ON" ]; then
         selected_options+="$dry_option "
       fi
@@ -631,6 +636,10 @@ for option in "${options[@]}"; do
     echo "${INFO} Installing ${SKY_BLUE}Thunar file manager...${RESET}" | tee -a "$LOG"
     execute_script "thunar.sh"
     execute_script "thunar_default.sh"
+    ;;
+  witty|witty-terminal)
+    echo "${INFO} Installing ${SKY_BLUE}witty terminal...${RESET}" | tee -a "$LOG"
+    execute_script "install-witty-terminal.sh"
     ;;
   sddm_theme)
     echo "${INFO} Downloading & Installing ${SKY_BLUE}Additional SDDM theme...${RESET}" | tee -a "$LOG"
