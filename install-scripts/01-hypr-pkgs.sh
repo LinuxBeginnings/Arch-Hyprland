@@ -42,6 +42,8 @@ hypr_package=(
   inxi
   jq
   kitty
+  foot
+  foot-themes
   kvantum
   kvantum-qt5
   libspng

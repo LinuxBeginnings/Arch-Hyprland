@@ -104,6 +104,16 @@ if [ -n "$WITTY_SCRIPT" ] && [ ! -f "$WITTY_SCRIPT" ]; then
   exit 1
 fi
 
+is_foot_installed() {
+  command -v foot >/dev/null 2>&1 && {
+    if command -v pacman >/dev/null 2>&1; then
+      pacman -Q foot-themes &>/dev/null
+    else
+      [ -d /usr/share/foot/themes ]
+    fi
+  }
+}
+
 is_witty_installed() {
   command -v witty >/dev/null 2>&1 || [ -x /usr/local/bin/witty ]
 }
@@ -169,6 +179,11 @@ if [ "$DRY_RUN" -eq 1 ]; then
   [ -n "$DEPENDENCIES_SCRIPT" ] && echo "  dependencies: $DEPENDENCIES_SCRIPT"
   [ -n "$PACKAGES_SCRIPT" ] && echo "  packages: $PACKAGES_SCRIPT"
   [ "$INCLUDE_PRE_CLEANUP" -eq 1 ] && [ -n "$PRE_CLEANUP_SCRIPT" ] && echo "  pre-cleanup: $PRE_CLEANUP_SCRIPT"
+  if ! is_foot_installed; then
+    echo "  foot terminal / themes: not installed (will install foot foot-themes)"
+  else
+    echo "  foot terminal / themes: skipped (already installed at $(command -v foot))"
+  fi
   if is_witty_installed; then
     local_witty_ver="$(get_witty_installed_version)"
     latest_witty_ver="$(get_witty_latest_version)"
@@ -214,6 +229,15 @@ if [ -n "$PACKAGES_SCRIPT" ]; then
   echo "Running packages script: $(basename "$PACKAGES_SCRIPT")"
   bash "$PACKAGES_SCRIPT" 2>&1 | tee "$PACKAGES_LOG"
   packages_status=${PIPESTATUS[0]}
+fi
+
+# Ensure foot terminal and foot-themes are installed
+if ! is_foot_installed; then
+  echo
+  echo "foot or foot-themes not found. Installing foot and foot-themes..."
+  if ! sudo pacman -S --noconfirm --needed foot foot-themes 2>&1 | tee -a "$PACKAGES_LOG"; then
+    echo "foot / foot-themes install failed."
+  fi
 fi
 
 if [ "$INCLUDE_PRE_CLEANUP" -eq 1 ] && [ -n "$PRE_CLEANUP_SCRIPT" ]; then
@@ -299,6 +323,11 @@ if is_witty_installed; then
   fi
 fi
 echo "Final check script: ${CHECK_SCRIPT:-none}"
+if is_foot_installed; then
+  echo "Foot terminal & themes: present"
+else
+  echo "Foot terminal & themes: missing"
+fi
 echo "Dependencies exit status: $dependencies_status"
 echo "Packages exit status: $packages_status"
 if [ "$INCLUDE_PRE_CLEANUP" -eq 1 ]; then
